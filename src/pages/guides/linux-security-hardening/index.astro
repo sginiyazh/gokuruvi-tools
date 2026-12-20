@@ -13,11 +13,7 @@ import CodeCopy from "../../../components/CodeCopy.astro";
       <a class="back" href="/guides/">← Back to Guides</a>
       <span class="eyebrow">Security · Guide</span>
       <h1>Linux Server Security Hardening Guide</h1>
-      <p>
-        A small number of changes account for most of the real-world risk
-        reduction on an internet-facing Linux server. This guide covers
-        those first, in the order that matters most.
-      </p>
+      <p>A small number of changes account for most of the real-world risk reduction on an internet-facing Linux server. This guide covers those first, in the order that matters most.</p>
       <div class="meta"><span>14 min read</span><span>·</span><span>Applies to RHEL, Ubuntu, and Debian-based systems</span></div>
     </div>
   </section>
@@ -39,134 +35,52 @@ import CodeCopy from "../../../components/CodeCopy.astro";
     </nav>
 
     <h2 id="ssh">Lock down SSH first</h2>
-    <p>
-      SSH is almost always the first thing an attacker probes on an
-      internet-facing server, and it's usually the highest-value target —
-      compromise it and they have a shell. A handful of changes remove
-      most of the risk:
-    </p>
+    <p>SSH is almost always the first thing an attacker probes on an internet-facing server, and it's usually the highest-value target — compromise it and they have a shell. A handful of changes remove most of the risk:</p>
     <pre><code># /etc/ssh/sshd_config
 PermitRootLogin no
 PasswordAuthentication no
 PubkeyAuthentication yes
 AllowUsers deploy admin</code></pre>
-    <p>
-      Disabling root login and password authentication in favor of
-      key-based auth alone eliminates the entire category of brute-force
-      login attempts that fill up auth logs on any public server. Restart
-      the service and validate the config before you disconnect your
-      current session, so a typo doesn't lock you out:
-    </p>
+    <p>Disabling root login and password authentication in favor of key-based auth alone eliminates the entire category of brute-force login attempts that fill up auth logs on any public server. Restart the service and validate the config before you disconnect your current session, so a typo doesn't lock you out:</p>
     <pre><code>sshd -t
 systemctl restart sshd</code></pre>
-    <p>
-      If SSH doesn't need to be reachable from the entire internet,
-      restrict it at the network layer too — a security group, firewall
-      rule, or VPN requirement that limits SSH to known source ranges
-      closes off the exposure entirely rather than just hardening the
-      authentication on top of it.
-    </p>
+    <p>If SSH doesn't need to be reachable from the entire internet, restrict it at the network layer too — a security group, firewall rule, or VPN requirement that limits SSH to known source ranges closes off the exposure entirely rather than just hardening the authentication on top of it.</p>
 
     <h2 id="users">Users, sudo, and least privilege</h2>
-    <p>
-      Every account and every sudo grant is something an attacker can use
-      if it's ever compromised, so audit both regularly rather than
-      letting them accumulate.
-    </p>
+    <p>Every account and every sudo grant is something an attacker can use if it's ever compromised, so audit both regularly rather than letting them accumulate.</p>
     <pre><code>sudo -l -U &lt;user&gt;
 grep -R --line-number -E '^[^#].*&lt;user&gt;|%&lt;group&gt;' /etc/sudoers /etc/sudoers.d</code></pre>
-    <p>
-      Avoid broad wildcard rules like granting a user
-      <code>ALL=(ALL) NOPASSWD: ALL</code> when they only need to restart
-      one specific service. A narrow rule limits what an attacker can do
-      even if that specific account is compromised — the whole point of
-      least privilege is containing damage, not just preventing the
-      initial access.
-    </p>
-    <p>
-      Always edit sudoers with <code>visudo</code>, never a plain text
-      editor — it validates syntax before saving, and a broken sudoers
-      file can lock every user out of sudo simultaneously.
-    </p>
+    <p>Avoid broad wildcard rules like granting a user <code>ALL=(ALL) NOPASSWD: ALL</code> when they only need to restart one specific service. A narrow rule limits what an attacker can do even if that specific account is compromised — the whole point of least privilege is containing damage, not just preventing the initial access.</p>
+    <p>Always edit sudoers with <code>visudo</code>, never a plain text editor — it validates syntax before saving, and a broken sudoers file can lock every user out of sudo simultaneously.</p>
 
     <h2 id="firewall">Configure the firewall with a default-deny policy</h2>
-    <p>
-      Start from "deny everything," then explicitly allow only what the
-      server actually needs to serve — not the other way around. A
-      default-allow firewall with a growing list of blocks is much easier
-      to accidentally leave a hole in.
-    </p>
+    <p>Start from "deny everything," then explicitly allow only what the server actually needs to serve — not the other way around. A default-allow firewall with a growing list of blocks is much easier to accidentally leave a hole in.</p>
     <pre><code>firewall-cmd --list-all
 firewall-cmd --permanent --add-service=https
 firewall-cmd --reload</code></pre>
-    <p>
-      Review the active rule set periodically, not just when you add
-      something new — a rule added for a one-time debugging session two
-      years ago, and never removed, is a common finding in real security
-      reviews.
-    </p>
+    <p>Review the active rule set periodically, not just when you add something new — a rule added for a one-time debugging session two years ago, and never removed, is a common finding in real security reviews.</p>
 
     <h2 id="updates">Keep the system patched, deliberately</h2>
-    <p>
-      Unpatched, known vulnerabilities remain one of the most common
-      initial access vectors — not because they're sophisticated, but
-      because they're easy to scan for at scale. Patching deliberately
-      means having a process, not hoping someone remembers:
-    </p>
+    <p>Unpatched, known vulnerabilities remain one of the most common initial access vectors — not because they're sophisticated, but because they're easy to scan for at scale. Patching deliberately means having a process, not hoping someone remembers:</p>
     <pre><code>dnf check-update
 dnf updateinfo list security</code></pre>
-    <p>
-      For critical, actively exploited vulnerabilities, don't wait for
-      the next scheduled maintenance window — assess exposure quickly and
-      expedite the patch. For routine updates, a predictable weekly or
-      monthly cadence, tested in staging first, beats both "patch
-      immediately with no testing" and "patch whenever we get around to
-      it."
-    </p>
+    <p>For critical, actively exploited vulnerabilities, don't wait for the next scheduled maintenance window — assess exposure quickly and expedite the patch. For routine updates, a predictable weekly or monthly cadence, tested in staging first, beats both "patch immediately with no testing" and "patch whenever we get around to it."</p>
 
     <h2 id="auditing">Turn on auditing before you need it</h2>
-    <p>
-      By the time you need to answer "who changed this file" or "who
-      accessed this system," it's too late to start logging — auditing
-      has to already be running. At minimum, enable centralized,
-      tamper-resistant logging for authentication events and privileged
-      commands:
-    </p>
+    <p>By the time you need to answer "who changed this file" or "who accessed this system," it's too late to start logging — auditing has to already be running. At minimum, enable centralized, tamper-resistant logging for authentication events and privileged commands:</p>
     <pre><code>journalctl -u sshd --since today
 journalctl _COMM=sudo --since today</code></pre>
-    <p>
-      Ship logs off the host to a separate system the same user can't
-      write to — locally stored logs on a compromised host can be altered
-      or deleted by whoever compromised it, which defeats the purpose of
-      having them.
-    </p>
+    <p>Ship logs off the host to a separate system the same user can't write to — locally stored logs on a compromised host can be altered or deleted by whoever compromised it, which defeats the purpose of having them.</p>
 
     <h2 id="filesystem">File permissions and the setuid trap</h2>
-    <p>
-      Never use <code>chmod 777</code> as a way to "just make the error go
-      away" — it's a diagnostic shortcut that trades a temporary
-      inconvenience for a much larger, permanent risk. If a permission
-      error persists after correct ownership and mode bits, the real
-      cause is usually SELinux context, an ACL, or a parent directory's
-      execute permission, not an insufficiently open mode.
-    </p>
+    <p>Never use <code>chmod 777</code> as a way to "just make the error go away" — it's a diagnostic shortcut that trades a temporary inconvenience for a much larger, permanent risk. If a permission error persists after correct ownership and mode bits, the real cause is usually SELinux context, an ACL, or a parent directory's execute permission, not an insufficiently open mode.</p>
     <pre><code>namei -l /path/to/file
 getfacl /path/to/file
 find / -xdev -perm -4000 -type f 2&gt;/dev/null</code></pre>
-    <p>
-      That last command lists every setuid binary on the system — files
-      that run with the file owner's privileges (often root) regardless
-      of who executes them. Periodically review this list; an
-      unrecognized setuid binary is a serious finding worth investigating
-      immediately, not something to dismiss.
-    </p>
+    <p>That last command lists every setuid binary on the system — files that run with the file owner's privileges (often root) regardless of who executes them. Periodically review this list; an unrecognized setuid binary is a serious finding worth investigating immediately, not something to dismiss.</p>
 
     <h2 id="monitoring">Monitor for the things that matter</h2>
-    <p>
-      A flood of low-value alerts trains people to ignore all of them,
-      including the one that matters. Prioritize detection for the
-      patterns that actually indicate compromise:
-    </p>
+    <p>A flood of low-value alerts trains people to ignore all of them, including the one that matters. Prioritize detection for the patterns that actually indicate compromise:</p>
     <ul>
       <li>A spike in failed logins across many accounts in a short window — a likely password-spraying attempt.</li>
       <li>A successful login from an unusual location immediately following a run of failures.</li>
@@ -175,15 +89,7 @@ find / -xdev -perm -4000 -type f 2&gt;/dev/null</code></pre>
     </ul>
 
     <h2 id="mindset">The mindset: assume compromise, limit blast radius</h2>
-    <p>
-      Hardening isn't a single checklist you complete once — it's a set
-      of habits that assume any individual control could eventually fail,
-      and focus on limiting what happens next if it does. A server with
-      strong SSH configuration, least-privilege sudo, a tight firewall,
-      current patches, and real logging isn't unbreakable — but it turns
-      a routine automated scan into a dead end, and it gives you the
-      evidence you need if something more serious does get through.
-    </p>
+    <p>Hardening isn't a single checklist you complete once — it's a set of habits that assume any individual control could eventually fail, and focus on limiting what happens next if it does. A server with strong SSH configuration, least-privilege sudo, a tight firewall, current patches, and real logging isn't unbreakable — but it turns a routine automated scan into a dead end, and it gives you the evidence you need if something more serious does get through.</p>
 
     <div class="related-tools">
       <h2>Related tools on this site</h2>

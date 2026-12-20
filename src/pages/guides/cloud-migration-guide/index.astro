@@ -12,11 +12,7 @@ import AuthorBox from "../../../components/AuthorBox.astro";
       <a class="back" href="/guides/">← Back to Guides</a>
       <span class="eyebrow">Cloud · Guide</span>
       <h1>Cloud Migration &amp; Landing Zone Guide</h1>
-      <p>
-        Most cloud migrations don't fail on the technical move — they fail
-        on the planning that was skipped beforehand. This guide covers
-        the decisions that are expensive to get wrong.
-      </p>
+      <p>Most cloud migrations don't fail on the technical move — they fail on the planning that was skipped beforehand. This guide covers the decisions that are expensive to get wrong.</p>
       <div class="meta"><span>13 min read</span><span>·</span><span>Concepts apply across AWS, Azure, and GCP</span></div>
     </div>
   </section>
@@ -37,38 +33,19 @@ import AuthorBox from "../../../components/AuthorBox.astro";
     </nav>
 
     <h2 id="landing-zone">Start with account structure, not workloads</h2>
-    <p>
-      The single most consequential early decision is account (or
-      subscription/project) structure — and it's the most expensive to
-      change later, because every IAM policy, network route, and
-      deployment pipeline ends up referencing it. Set this up before
-      migrating a single workload.
-    </p>
-    <p>
-      A structure that scales for most organizations:
-    </p>
+    <p>The single most consequential early decision is account (or subscription/project) structure — and it's the most expensive to change later, because every IAM policy, network route, and deployment pipeline ends up referencing it. Set this up before migrating a single workload.</p>
+    <p>A structure that scales for most organizations:</p>
     <ul>
       <li><strong>A management/root account</strong> for billing consolidation and organization-wide policy, with no workloads running in it directly.</li>
       <li><strong>A shared-services account</strong> for things every other account needs — centralized logging, identity federation, shared networking.</li>
       <li><strong>Separate accounts per environment</strong> — production, staging, development — so a mistake in one can't touch another.</li>
       <li><strong>A dedicated security/audit account</strong> that receives logs but where workload teams have no write access, so audit trails can't be tampered with by the same people whose actions are being logged.</li>
     </ul>
-    <p>
-      This separation gives you real blast-radius isolation: a
-      misconfigured security group in staging can't accidentally expose a
-      production database, because they're not even in the same account.
-    </p>
+    <p>This separation gives you real blast-radius isolation: a misconfigured security group in staging can't accidentally expose a production database, because they're not even in the same account.</p>
 
     <h2 id="network">Design the network before you migrate anything</h2>
-    <p>
-      Decide your IP address plan across every environment and region
-      before you provision a single VPC — retrofitting a network design
-      after workloads exist means re-addressing live systems, which is
-      exactly the kind of change nobody wants to schedule.
-    </p>
-    <p>
-      Specifically settle these before migrating:
-    </p>
+    <p>Decide your IP address plan across every environment and region before you provision a single VPC — retrofitting a network design after workloads exist means re-addressing live systems, which is exactly the kind of change nobody wants to schedule.</p>
+    <p>Specifically settle these before migrating:</p>
     <ul>
       <li>CIDR ranges per environment, with no overlap — overlapping ranges make future VPC peering or transit gateway connections impossible without re-addressing.</li>
       <li>Whether workloads need direct internet access, or should route outbound traffic through a shared NAT gateway.</li>
@@ -76,50 +53,27 @@ import AuthorBox from "../../../components/AuthorBox.astro";
     </ul>
 
     <h2 id="strategy">Choosing a migration strategy per workload</h2>
-    <p>
-      Not every workload should be migrated the same way. Four common
-      strategies, roughly in order of effort:
-    </p>
+    <p>Not every workload should be migrated the same way. Four common strategies, roughly in order of effort:</p>
     <ol>
       <li><strong>Rehost ("lift and shift")</strong> — move the workload as-is, usually as a VM. Fastest, but you carry over existing inefficiencies.</li>
       <li><strong>Replatform</strong> — move it with small, low-risk changes, like swapping a self-managed database for a managed one.</li>
       <li><strong>Refactor</strong> — redesign the application to use cloud-native services properly. Slowest and highest effort, but unlocks the most long-term benefit.</li>
       <li><strong>Retire</strong> — the migration itself is often the first time anyone audits what's actually running; some workloads turn out to have no real users left.</li>
     </ol>
-    <p>
-      Don't force every workload into the same strategy. A legacy internal
-      tool with five users is a good rehost candidate; your primary
-      customer-facing database is worth the extra effort of a proper
-      replatform to a managed service.
-    </p>
+    <p>Don't force every workload into the same strategy. A legacy internal tool with five users is a good rehost candidate; your primary customer-facing database is worth the extra effort of a proper replatform to a managed service.</p>
 
     <h2 id="data">Migrating data without extended downtime</h2>
-    <p>
-      For anything beyond a small, static dataset, avoid a single
-      stop-the-world copy. Use continuous replication to keep the cloud
-      copy in sync with the source right up until cutover:
-    </p>
+    <p>For anything beyond a small, static dataset, avoid a single stop-the-world copy. Use continuous replication to keep the cloud copy in sync with the source right up until cutover:</p>
     <ol>
       <li>Start replication early, well before the planned cutover date, so there's time to validate.</li>
       <li>Continuously compare row counts, checksums, or another consistency check between source and target.</li>
       <li>At cutover, briefly freeze writes on the source, let the final delta replicate, then switch traffic.</li>
     </ol>
-    <p>
-      This turns a migration that might otherwise need a multi-hour
-      maintenance window into one that needs only a few minutes of
-      write-freeze at the very end.
-    </p>
+    <p>This turns a migration that might otherwise need a multi-hour maintenance window into one that needs only a few minutes of write-freeze at the very end.</p>
 
     <h2 id="cutover">Plan the cutover with a real rollback path</h2>
-    <p>
-      Write the rollback plan before the cutover, not during an incident
-      caused by the cutover. A rollback plan that only exists as an
-      assumption — "we could probably just point DNS back" — is not a
-      plan; test it.
-    </p>
-    <p>
-      A cutover runbook should specify, in advance:
-    </p>
+    <p>Write the rollback plan before the cutover, not during an incident caused by the cutover. A rollback plan that only exists as an assumption — "we could probably just point DNS back" — is not a plan; test it.</p>
+    <p>A cutover runbook should specify, in advance:</p>
     <ul>
       <li>The exact go/no-go criteria, checked at each step — not a vague "if it looks okay."</li>
       <li>Who has the authority to call a rollback, and how quickly they can be reached during the window.</li>
@@ -128,20 +82,8 @@ import AuthorBox from "../../../components/AuthorBox.astro";
     </ul>
 
     <h2 id="cost">Cost visibility from day one</h2>
-    <p>
-      Tag every resource with owner, environment, and cost center from the
-      very first deployment — retrofitting tags onto an already-large
-      cloud footprint is a slow, unrewarding cleanup project that never
-      quite gets prioritized. Enforce required tags through policy so
-      untagged resources are rejected at creation, not caught in a
-      quarterly audit.
-    </p>
-    <p>
-      Set a cost alert before you migrate your first meaningful workload,
-      not after the first surprising bill. Cloud costs can grow quickly
-      from autoscaling misconfiguration, forgotten snapshots, or data
-      egress that wasn't accounted for in the original estimate.
-    </p>
+    <p>Tag every resource with owner, environment, and cost center from the very first deployment — retrofitting tags onto an already-large cloud footprint is a slow, unrewarding cleanup project that never quite gets prioritized. Enforce required tags through policy so untagged resources are rejected at creation, not caught in a quarterly audit.</p>
+    <p>Set a cost alert before you migrate your first meaningful workload, not after the first surprising bill. Cloud costs can grow quickly from autoscaling misconfiguration, forgotten snapshots, or data egress that wasn't accounted for in the original estimate.</p>
 
     <h2 id="pitfalls">Common pitfalls that turn into incidents</h2>
     <ul>
