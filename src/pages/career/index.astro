@@ -3,6 +3,7 @@ import Layout from "../../layouts/Layout.astro";
 import BrandHero from "../../components/BrandHero.astro";
 import StatBand from "../../components/StatBand.astro";
 import GuideBand from "../../components/GuideBand.astro";
+import HubGuide from "../../components/HubGuide.astro";
 import { cvRoles } from "../../data/cvRoles";
 
 const title = "IT Career Tools";
@@ -61,6 +62,49 @@ const resources = [
   </div>
   <div class="note"><strong>Privacy:</strong> the CV builder runs entirely in your browser. Your CV is never uploaded, and you can delete the saved draft at any time with Clear all.</div>
 </div></section>
+
+<HubGuide {...{
+    "title": "How to use these tools to get an IT job",
+    "intro": [
+      "Many applications are screened by an applicant tracking system (ATS) before a person reads them, and technical interviews increasingly ask how you would handle a real incident rather than what a command does. These tools help with both stages.",
+      "Start with your CV, check it against the job advert you are applying for, then practise explaining your troubleshooting out loud with the scenario questions and guides."
+    ],
+    "picks": [
+      {
+        "task": "Write a CV that applicant tracking systems can read",
+        "tool": "CV Builder",
+        "href": "/career/cv-builder/"
+      },
+      {
+        "task": "Check your CV against a job advert's keywords",
+        "tool": "ATS Checker (in the CV Builder)",
+        "href": "/career/cv-builder/"
+      },
+      {
+        "task": "Prepare for scenario interview questions",
+        "tool": "IT Scenario Interview Q&A",
+        "href": "/interview-qa/"
+      },
+      {
+        "task": "Prepare Linux troubleshooting stories",
+        "tool": "Linux Server Troubleshooting Guide",
+        "href": "/guides/linux-server-troubleshooting/"
+      },
+      {
+        "task": "Tailor CV bullet points with AI",
+        "tool": "Prompt Library",
+        "href": "/ai/prompt-library/"
+      }
+    ],
+    "practiceTitle": "CV and interview tips",
+    "practice": [
+      "Start each bullet with an action and a result, such as \"Cut patching downtime from 4 hours to 40 minutes by automating pre-checks\", and only claim numbers you can explain.",
+      "Use the job advert's exact terms, such as \"RHEL 9\" or \"vSphere 8\", wherever they are true for you.",
+      "Keep the layout simple: one column, standard headings, and no tables or text inside images, which ATS parsers often misread.",
+      "Save the CV as a PDF with selectable text, named like FirstName-LastName-CV.pdf.",
+      "Prepare three or four incident stories: what broke, how you found the cause, the fix, and what you changed afterwards."
+    ]
+  }} />
 
 <style>
   :global(*){box-sizing:border-box}

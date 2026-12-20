@@ -83,8 +83,8 @@ export const securityGuides: Record<string, ToolGuideContent> = {
     ],
     related: [
       { href: "/security/hash-generator/", label: "Hash Generator" },
-      { href: "/security/jwt-decoder/", label: "JWT Decoder" },
-      { href: "/devops/base64-encoder/", label: "Base64 Encoder" },
+      { href: "/devops/jwt-decoder/", label: "JWT Decoder" },
+      { href: "/devops/base64-encoder/", label: "Base64 Encoder & Decoder" },
       { href: "/network/password-generator/", label: "Password Generator" },
     ],
   },
@@ -129,51 +129,6 @@ export const securityGuides: Record<string, ToolGuideContent> = {
       { href: "/security/sri-hash-generator/", label: "SRI Hash Generator" },
       { href: "/linux/openssl-command-generator/", label: "OpenSSL Command Generator" },
       { href: "/linux/rsync-command-generator/", label: "Rsync Command Generator" },
-    ],
-  },
-
-  "jwt-decoder": {
-    heading: "How to decode and inspect a JWT",
-    intro: [
-      "A JSON Web Token (JWT) has three parts separated by dots: a header, a payload and a signature. The header and payload are just Base64URL-encoded JSON, which means anyone can read them. They are signed, not encrypted.",
-      "This decoder turns the first two parts back into readable JSON so you can check claims such as who the token was issued to, when it expires and which permissions it carries. It is the fastest way to debug \"401 Unauthorized\" errors from APIs and single sign-on (SSO) integrations.",
-      "Decoding happens in your browser. The token is not sent anywhere, and the tool does not verify the signature. Only the server holding the key can do that.",
-    ],
-    steps: [
-      "Copy the token. It usually comes from an `Authorization: Bearer ...` header, a cookie, or your identity provider's debug output.",
-      "Paste it into the JWT box. It should look like `xxxxx.yyyyy.zzzzz`.",
-      "Click Decode to see the header (algorithm and key ID) and payload (the claims).",
-      "Check the claims described below, especially `exp`, `aud` and `iss`, against what your API expects.",
-    ],
-    examples: [
-      {
-        title: "Reading the standard claims",
-        code: "{\n  \"iss\": \"https://login.example.com/\",\n  \"sub\": \"user-1234\",\n  \"aud\": \"api://orders\",\n  \"exp\": 1790000000,\n  \"iat\": 1789996400,\n  \"scope\": \"orders.read\"\n}",
-        text: "`iss` is who issued the token, `sub` is the user or client, `aud` is the API it is meant for, and `exp`/`iat` are expiry and issue times in Unix seconds. If `aud` doesn't match your API, or `exp` is in the past, the API will reject the token.",
-      },
-      {
-        title: "Converting exp to a readable date",
-        code: "# Linux\ndate -d @1790000000\n\n# PowerShell\n[DateTimeOffset]::FromUnixTimeSeconds(1790000000).LocalDateTime",
-        text: "Compare the result with the current time. Clock drift on the server of more than a few minutes can also cause valid tokens to be rejected.",
-      },
-    ],
-    tips: [
-      { title: "Never put secrets in a JWT payload", text: "Because the payload is only encoded, passwords, API keys or personal data inside it are visible to anyone who sees the token." },
-      { title: "Reject alg: none", text: "Servers must pin the expected algorithm, such as RS256 or HS256, and reject tokens with `\"alg\": \"none\"` or an unexpected algorithm." },
-      { title: "Treat tokens like passwords", text: "A valid token grants access until it expires. Don't paste production tokens into tools that send them to a server, or into tickets and chat." },
-      { title: "Check the kid header", text: "If signature validation fails after a key rotation, compare the `kid` in the header with the keys in the issuer's JWKS endpoint." },
-    ],
-    faq: [
-      { q: "Does this tool verify the signature?", a: "No. It only decodes. Signature verification needs the issuer's secret or public key and should be done by your API or a JWT library." },
-      { q: "Is it safe to paste a real token here?", a: "Decoding happens locally in your browser and nothing is transmitted. Still, prefer expired or test tokens where possible." },
-      { q: "Why does my token show 'Invalid JWT'?", a: "The token is probably incomplete, wrapped in quotes, or includes the word `Bearer`. Paste only the three dot-separated parts." },
-      { q: "What is the difference between HS256 and RS256?", a: "HS256 uses one shared secret for signing and verifying (HMAC). RS256 signs with a private key and verifies with a public key, which is safer when many services need to verify tokens." },
-    ],
-    related: [
-      { href: "/devops/jwt-decoder/", label: "DevOps JWT Decoder" },
-      { href: "/security/hmac-generator/", label: "HMAC Generator" },
-      { href: "/devops/base64-decoder/", label: "Base64 Decoder" },
-      { href: "/security/security-headers-analyzer/", label: "Security Headers Analyzer" },
     ],
   },
 
@@ -348,7 +303,7 @@ export const securityGuides: Record<string, ToolGuideContent> = {
       { href: "/security/security-headers-analyzer/", label: "Security Headers Analyzer" },
       { href: "/security/sri-hash-generator/", label: "SRI Hash Generator" },
       { href: "/network/ssl-checker/", label: "SSL Certificate Checker" },
-      { href: "/security/jwt-decoder/", label: "JWT Decoder" },
+      { href: "/devops/jwt-decoder/", label: "JWT Decoder" },
     ],
   },
 };

@@ -1,0 +1,133 @@
+---
+// Category-page guide: what the section is for, which tool fits which job, and
+// good practice. Gives visitors (and reviewers) real guidance, not just a grid.
+interface Pick {
+  task: string; // the job, in the reader's words
+  tool: string;
+  href: string;
+}
+interface Props {
+  title: string;
+  intro: string[];
+  picks: Pick[];
+  practiceTitle: string;
+  practice: string[];
+}
+const { title, intro, picks, practiceTitle, practice } = Astro.props;
+---
+
+<section class="hg">
+  <div class="hg-inner">
+    <h2>{title}</h2>
+    {intro.map((p) => <p>{p}</p>)}
+    <div class="hg-cols">
+      <div>
+        <h3>Which tool for which job</h3>
+        <ul class="hg-picks">
+          {picks.map((p) => (
+            <li><span>{p.task}</span><a href={p.href}>{p.tool} →</a></li>
+          ))}
+        </ul>
+      </div>
+      <div>
+        <h3>{practiceTitle}</h3>
+        <ul class="hg-practice">
+          {practice.map((p) => <li>{p}</li>)}
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .hg {
+    padding: 64px 0;
+    background: #fff;
+    border-top: 1px solid #e2e8f0;
+  }
+  .hg-inner {
+    width: min(calc(100% - 32px), 1180px);
+    margin: 0 auto;
+  }
+  .hg h2 {
+    max-width: 760px;
+    margin: 0 0 14px;
+    color: #0f172a;
+    font-size: clamp(26px, 3.6vw, 36px);
+    line-height: 1.2;
+  }
+  .hg-inner > p {
+    max-width: 820px;
+    margin: 0 0 12px;
+    color: #475569;
+    font-size: 16.5px;
+    line-height: 1.7;
+  }
+  .hg-cols {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+    margin-top: 28px;
+  }
+  .hg-cols > div {
+    min-width: 0;
+    padding: 22px;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    background: #f8fafc;
+  }
+  .hg h3 {
+    margin: 0 0 12px;
+    color: #0f172a;
+    font-size: 19px;
+  }
+  .hg ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .hg-picks li {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px 14px;
+    padding: 11px 0;
+    border-top: 1px solid #e2e8f0;
+    color: #334155;
+    line-height: 1.5;
+  }
+  .hg-picks li:first-child {
+    border-top: 0;
+  }
+  .hg-picks a {
+    color: #1d4ed8;
+    font-weight: 800;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .hg-picks a:hover {
+    text-decoration: underline;
+  }
+  .hg-practice li {
+    position: relative;
+    padding: 8px 0 8px 22px;
+    color: #334155;
+    line-height: 1.6;
+  }
+  .hg-practice li::before {
+    position: absolute;
+    top: 8px;
+    left: 0;
+    color: #16a34a;
+    font-weight: 900;
+    content: "✓";
+  }
+  @media (max-width: 800px) {
+    .hg-cols {
+      grid-template-columns: 1fr;
+    }
+    .hg-picks a {
+      white-space: normal;
+    }
+  }
+</style>

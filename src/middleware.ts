@@ -32,9 +32,21 @@ function withSecurityHeaders(response: Response): Response {
   }
 }
 
+// Pages merged into another one: permanent redirects so old links and search
+// results land on the page that replaced them.
+const MOVED: Record<string, string> = {
+  "/security/jwt-decoder": "/devops/jwt-decoder/",
+  "/devops/base64-decoder": "/devops/base64-encoder/",
+};
+
 export const onRequest = defineMiddleware(async (context, next) => {
   const { pathname, search } = context.url;
   const method = context.request.method;
+
+  const moved = MOVED[pathname.replace(/\/$/, "")];
+  if (moved && (method === "GET" || method === "HEAD")) {
+    return withSecurityHeaders(context.redirect(`${moved}${search}`, 301));
+  }
   const lastSegment = pathname.slice(pathname.lastIndexOf("/") + 1);
 
   // Every page lives at a trailing-slash URL (the form used in the sitemap and

@@ -45,7 +45,7 @@ export default defineConfig({
   },
   integrations: [
     sitemap({
-      filter: (page) => !page.includes("/guides/rhel-reset-root-password/") && !/\/(login|signup)\/$/.test(page),
+      filter: (page) => !page.includes("/guides/rhel-reset-root-password/") && !/\/(login|signup|store)\/$/.test(page),
       serialize(item) {
         if (useGitDates) {
           const lastmod = pageLastmod(item.url);

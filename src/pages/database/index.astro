@@ -3,6 +3,7 @@ import Layout from "../../layouts/Layout.astro";
 import BrandHero from "../../components/BrandHero.astro";
 import StatBand from "../../components/StatBand.astro";
 import GuideBand from "../../components/GuideBand.astro";
+import HubGuide from "../../components/HubGuide.astro";
 const title = "Database Tools";
 const description = "Essential database administration utilities for SQL formatting, connectivity, backup and restore commands, capacity planning, ports and application connection URLs.";
 ---
@@ -51,6 +52,64 @@ const description = "Essential database administration utilities for SQL formatt
 <a class="card" href="/database/database-size-calculator/"><div class="icon" aria-hidden="true">📐</div><span class="tag">Capacity</span><h3>Database Size Calculator</h3><p>Convert storage units and estimate database growth and required capacity.</p><span class="arrow">Open tool →</span></a>
 <a class="card" href="/database/sql-identifier-escaper/"><div class="icon" aria-hidden="true">🧷</div><span class="tag">SQL Safety</span><h3>SQL Identifier Escaper</h3><p>Quote SQL identifiers for PostgreSQL, MySQL, SQL Server and Oracle syntax.</p><span class="arrow">Open tool →</span></a>
 <a class="card" href="/database/jdbc-url-builder/"><div class="icon" aria-hidden="true">☕</div><span class="tag">Applications</span><h3>JDBC URL Builder</h3><p>Generate JDBC URLs for popular relational database platforms.</p><span class="arrow">Open tool →</span></a></div><div class="note"><strong>Privacy:</strong> Local calculations stay in your browser. Any feature that requires a remote target clearly indicates when network access is needed.</div></div></section>
+
+<HubGuide {...{
+    "title": "Everyday database work with these tools",
+    "intro": [
+      "Database administration is mostly careful routine: connecting applications correctly, taking a backup before every change, restoring it somewhere safe to prove it works, and keeping enough disk for growth. These tools cover those jobs for PostgreSQL, MySQL, SQL Server and Oracle.",
+      "The generators build the exact command or connection string for your engine and options, so you can review it before running it. Nothing connects to your database from this site."
+    ],
+    "picks": [
+      {
+        "task": "Write a connection string for an application",
+        "tool": "Connection String Builder",
+        "href": "/database/connection-string-builder/"
+      },
+      {
+        "task": "Build a JDBC URL for a Java application",
+        "tool": "JDBC URL Builder",
+        "href": "/database/jdbc-url-builder/"
+      },
+      {
+        "task": "Take a backup before a change",
+        "tool": "Backup Command Generator",
+        "href": "/database/backup-command-generator/"
+      },
+      {
+        "task": "Restore a backup to a test server",
+        "tool": "Restore Command Generator",
+        "href": "/database/restore-command-generator/"
+      },
+      {
+        "task": "Estimate the disk needed for a year of growth",
+        "tool": "Database Size Calculator",
+        "href": "/database/database-size-calculator/"
+      },
+      {
+        "task": "Make a long query readable for review",
+        "tool": "SQL Formatter",
+        "href": "/database/sql-formatter/"
+      },
+      {
+        "task": "Quote a table or column name with spaces or reserved words",
+        "tool": "SQL Identifier Escaper",
+        "href": "/database/sql-identifier-escaper/"
+      },
+      {
+        "task": "Check which port each database engine uses",
+        "tool": "Database Port Reference",
+        "href": "/database/database-port-reference/"
+      }
+    ],
+    "practiceTitle": "Good practice",
+    "practice": [
+      "A backup isn't proven until you have restored it. Test restores regularly on a separate server.",
+      "Give each application its own low-privilege account instead of sa, root or postgres.",
+      "Keep database ports closed to the internet and allow only the application servers that need them.",
+      "Take a backup immediately before a schema change, and write down the rollback steps.",
+      "Plan disk space for data plus indexes, transaction logs and local backup copies, not the data alone."
+    ]
+  }} />
 
 <style>
   :global(*){box-sizing:border-box} :global(body){margin:0;background:#f8fafc;color:#172033;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.6}

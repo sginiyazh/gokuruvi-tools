@@ -38,7 +38,7 @@ export const kubernetesGuides: Record<string, ToolGuideContent> = {
       { q: "Do pods pick up a changed Secret automatically?", a: "Mounted files update after a short delay; environment variables don't. Restart the Deployment with `kubectl rollout restart deployment/<name>`." },
     ],
     related: [
-      { href: "/devops/base64-encoder/", label: "Base64 Encoder" },
+      { href: "/devops/base64-encoder/", label: "Base64 Encoder & Decoder" },
       { href: "/kubernetes/namespace-generator/", label: "Namespace Generator" },
       { href: "/kubernetes/deployment-generator/", label: "Deployment Generator" },
       { href: "/network/password-generator/", label: "Password Generator" },

@@ -3,6 +3,7 @@ import Layout from "../../layouts/Layout.astro";
 import BrandHero from "../../components/BrandHero.astro";
 import StatBand from "../../components/StatBand.astro";
 import GuideBand from "../../components/GuideBand.astro";
+import HubGuide from "../../components/HubGuide.astro";
 const title = "VMware Tools";
 const description = "Free VMware vSphere, ESXi and vCenter utilities: VM sizing and cluster capacity calculator, datastore capacity calculator, PowerCLI command generator, snapshot command generator and a port reference.";
 ---
@@ -50,6 +51,49 @@ const description = "Free VMware vSphere, ESXi and vCenter utilities: VM sizing 
 <a class="card" href="/vmware/snapshot-command-generator/"><div class="icon" aria-hidden="true">📸</div><span class="tag">Snapshots</span><h3>Snapshot Command Generator</h3><p>Generate commands to create, list, remove, revert and consolidate VM snapshots safely.</p><span class="arrow">Open tool →</span></a>
 <a class="card" href="/vmware/port-reference/"><div class="icon" aria-hidden="true">📚</div><span class="tag">Reference</span><h3>VMware Port Reference</h3><p>Quick reference for vCenter, ESXi, vMotion, Fault Tolerance and vSAN network ports.</p><span class="arrow">Open tool →</span></a>
 </div><div class="note"><strong>Privacy:</strong> All calculations run locally in your browser. Generated PowerCLI commands are text output only — nothing connects to your vCenter or ESXi environment from this site.</div></div></section>
+
+<HubGuide {...{
+    "title": "Planning and running vSphere with these tools",
+    "intro": [
+      "Most vSphere problems start long before anything breaks: a cluster that can't absorb a host failure, a datastore that fills up because snapshots kept growing, or a firewall rule nobody wrote down. These tools cover the planning and routine work that prevents those incidents.",
+      "Use the calculators before buying hardware or adding a large batch of VMs, the command generators to make repeatable changes without clicking through the vSphere Client, and the port reference when you design or troubleshoot network rules between vCenter, ESXi hosts and storage."
+    ],
+    "picks": [
+      {
+        "task": "Will this cluster run 40 more VMs and still survive a host failure?",
+        "tool": "VM Sizing Calculator",
+        "href": "/vmware/vm-sizing-calculator/"
+      },
+      {
+        "task": "Is it safe to thin-provision more disks on this datastore?",
+        "tool": "Datastore Capacity Calculator",
+        "href": "/vmware/datastore-capacity-calculator/"
+      },
+      {
+        "task": "Script a bulk power, vMotion or resize change",
+        "tool": "PowerCLI Command Generator",
+        "href": "/vmware/powercli-command-generator/"
+      },
+      {
+        "task": "Remove old snapshots or consolidate disks",
+        "tool": "Snapshot Command Generator",
+        "href": "/vmware/snapshot-command-generator/"
+      },
+      {
+        "task": "Which ports must the firewall allow for vCenter, vMotion or vSAN?",
+        "tool": "VMware Port Reference",
+        "href": "/vmware/port-reference/"
+      }
+    ],
+    "practiceTitle": "Good practice",
+    "practice": [
+      "Keep one host's worth of CPU and memory free (N+1), so vSphere HA can restart every VM after a host fails.",
+      "Watch datastore usage: vCenter's default alarm warns at 75% and alerts at 85%. Snapshots and VM swap files need that headroom.",
+      "Snapshots are not backups. Delete them within 24 to 72 hours; long-running snapshots grow and slow the VM down.",
+      "Test PowerCLI changes on one VM first, and use -WhatIf where the cmdlet supports it.",
+      "Keep management, vMotion and vSAN traffic on separate VMkernel adapters and VLANs, and document the firewall rules for each."
+    ]
+  }} />
 
 <style>
   :global(*){box-sizing:border-box} :global(body){margin:0;background:#f8fafc;color:#172033;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.6}

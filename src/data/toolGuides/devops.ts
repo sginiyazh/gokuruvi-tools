@@ -128,56 +128,12 @@ export const devopsGuides: Record<string, ToolGuideContent> = {
       { q: "Does Base64 support Unicode?", a: "Base64 encodes bytes. This tool converts your text to UTF-8 bytes first, so every Unicode character, including emoji, is preserved." },
     ],
     related: [
-      { href: "/devops/base64-decoder/", label: "Base64 Decoder" },
       { href: "/devops/jwt-decoder/", label: "JWT Decoder" },
       { href: "/kubernetes/secret-generator/", label: "Kubernetes Secret Generator" },
       { href: "/security/hash-generator/", label: "Hash Generator" },
     ],
   },
 
-  "base64-decoder": {
-    heading: "How to decode Base64 and troubleshoot common errors",
-    intro: [
-      "Base64 shows up everywhere in operations work: Kubernetes Secret values, JWT segments, SAML responses, email attachments, API payloads, and certificates and keys inside PEM files. Decoding it is often the quickest way to see what a system is really sending.",
-      "This decoder accepts both standard Base64 (`+` and `/`) and URL-safe Base64 (`-` and `_`), with or without `=` padding, and turns the result back into readable Unicode text. Ignore whitespace lets you paste values that were wrapped across several lines, as they often are in PEM files and emails. Everything runs locally in your browser.",
-    ],
-    steps: [
-      "Paste the Base64 value, or upload a file containing it.",
-      "Keep Ignore whitespace on if the value spans several lines.",
-      "Click Decode Base64, or turn on Auto decode to decode as you type.",
-      "Copy or download the decoded text. Move Result to Input lets you decode again if the value was encoded twice.",
-    ],
-    examples: [
-      {
-        title: "Reading a Kubernetes Secret",
-        code: "kubectl get secret db-credentials -o jsonpath='{.data.password}'\n# UzNjcmV0IQ==\n\n# Decode directly on the command line\nkubectl get secret db-credentials -o jsonpath='{.data.password}' | base64 -d",
-        text: "Paste the value here to see `S3cret!`. This is often the fastest way to confirm an application is getting the credentials you expect.",
-      },
-      {
-        title: "Decoding on Windows",
-        code: "[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('UzNjcmV0IQ=='))\n\n# Decode a file\ncertutil -decode encoded.txt decoded.bin",
-        text: "Useful on servers where you can't open a browser.",
-      },
-    ],
-    tips: [
-      { title: "'Invalid character' errors", text: "Usually caused by extra quotes, a `Bearer` prefix, a `data:...;base64,` header, or characters lost when copying. Paste only the Base64 part." },
-      { title: "Garbled output means binary data", text: "If the result looks like random symbols, the original data wasn't text. It may be an image, a compressed file or an encrypted value. Decode it to a file with the command-line tools instead." },
-      { title: "JWTs are three values", text: "Decode each dot-separated part separately, or use the JWT Decoder, which also formats the JSON." },
-      { title: "Missing padding", text: "Some systems strip the `=` padding. This tool adds it back automatically; other decoders may need you to add `=` until the length is a multiple of 4." },
-    ],
-    faq: [
-      { q: "Is decoded data sent to a server?", a: "No. Decoding runs entirely in your browser, so it's safe for configuration values and test credentials." },
-      { q: "What is the difference between Base64 and URL-safe Base64?", a: "URL-safe Base64 replaces `+` with `-` and `/` with `_` so the value can appear in URLs. This decoder accepts both." },
-      { q: "Can decoding Base64 reveal passwords?", a: "Yes. Base64 is encoding, not encryption, so anything stored only as Base64 should be considered readable by anyone with access." },
-      { q: "Why is the decoded text in the wrong language or full of symbols?", a: "The original text may not have been UTF-8 (for example UTF-16 from some Windows tools), or it's binary data. Try decoding it with the source system's encoding." },
-    ],
-    related: [
-      { href: "/devops/base64-encoder/", label: "Base64 Encoder" },
-      { href: "/security/jwt-decoder/", label: "JWT Decoder" },
-      { href: "/kubernetes/secret-generator/", label: "Kubernetes Secret Generator" },
-      { href: "/devops/json-validator/", label: "JSON Validator" },
-    ],
-  },
   "docker-compose-validator": {
     heading: "Validating Docker Compose files before you deploy",
     intro: [
@@ -303,8 +259,7 @@ export const devopsGuides: Record<string, ToolGuideContent> = {
       { q: "Is the token sent anywhere?", a: "No. Decoding runs in your browser." },
     ],
     related: [
-      { href: "/security/jwt-decoder/", label: "Security JWT Decoder" },
-      { href: "/devops/base64-decoder/", label: "Base64 Decoder" },
+      { href: "/devops/base64-encoder/", label: "Base64 Encoder & Decoder" },
       { href: "/cloud/aws-iam-policy-generator/", label: "AWS IAM Policy Generator" },
       { href: "/guides/cicd-pipeline-guide/", label: "CI/CD Pipeline Guide" },
     ],
