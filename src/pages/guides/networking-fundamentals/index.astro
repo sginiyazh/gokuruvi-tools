@@ -1,5 +1,6 @@
 ---
 import Layout from "../../../layouts/Layout.astro";
+import AuthorBox from "../../../components/AuthorBox.astro";
 import CodeCopy from "../../../components/CodeCopy.astro";
 ---
 
@@ -22,6 +23,7 @@ import CodeCopy from "../../../components/CodeCopy.astro";
   </section>
 
   <article class="article-wrap">
+    <AuthorBox variant="byline" updated="2026-11-11" headline="Networking & Subnetting Fundamentals" />
     <nav class="toc" aria-label="Table of contents">
       <h2>On this page</h2>
       <ol>
@@ -187,6 +189,7 @@ dig example.com</code></pre>
         <li><a href="/interview-qa/#questions">Network Scenario Interview Q&amp;A</a></li>
       </ul>
     </div>
+    <AuthorBox variant="card" updated="2026-11-11" />
   </article>
   <CodeCopy />
 </Layout>

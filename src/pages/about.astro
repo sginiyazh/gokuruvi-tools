@@ -54,6 +54,7 @@ const audiences = [
   "Students and interview candidates",
   "IT support and infrastructure teams",
 ];
+import { author } from "../data/author";
 ---
 
 <Layout
@@ -181,11 +182,16 @@ const audiences = [
         <div>
           <span class="creator-label">Creator & maintainer</span>
           <h2>Created by Sathish Ramalingam</h2>
+          <p class="creator-role">{author.role} · {author.experience} experience</p>
+          <p>{author.bio}</p>
           <p>
-            Gokuruvi Tools is created and maintained with a focus on practical system
-            administration, infrastructure operations and knowledge sharing. The project
-            continues to evolve with new utilities, improved interfaces and scenario-based
-            technical content.
+            Every tool and guide on the site is built around real administration work:
+            patching and troubleshooting RHEL servers, planning vSphere capacity, and
+            keeping production systems running. The project keeps growing with new
+            utilities, guides and scenario-based interview material.
+          </p>
+          <p class="creator-links">
+            <a href={author.linkedin} target="_blank" rel="noopener me">Connect on LinkedIn ↗</a>
           </p>
         </div>
       </div>
@@ -240,6 +246,21 @@ const audiences = [
   .audience-item { display:flex; align-items:center; gap:11px; padding:16px; border:1px solid #e2e8f0; border-radius:12px; background:#fff; color:#0f172a; font-weight:700; box-shadow:0 6px 18px rgba(15,23,42,.04); }
   .audience-item span { display:grid; place-items:center; width:26px; height:26px; flex:0 0 26px; border-radius:50%; background:#dcfce7; color:#16a34a; }
   .creator-section { padding:0 0 82px; }
+  .creator-role {
+    margin: 0 0 10px;
+    color: #bfdbfe;
+    font-weight: 700;
+  }
+
+  .creator-card p + p {
+    margin-top: 10px;
+  }
+
+  .creator-links a {
+    color: #7dd3fc;
+    font-weight: 800;
+  }
+
   .creator-card { display:grid; grid-template-columns:auto 1fr; gap:26px; align-items:center; padding:38px; border-radius:22px; background:radial-gradient(circle at 90% 10%,rgba(56,189,248,.22),transparent 32%),linear-gradient(135deg,#0f172a,#1e3a8a); color:#fff; box-shadow:0 25px 60px rgba(15,23,42,.17); }
   .creator-avatar { display:grid; place-items:center; width:86px; height:86px; border:3px solid rgba(255,255,255,.22); border-radius:22px; background:rgba(255,255,255,.1); font-size:31px; font-weight:900; }
   .creator-label { color:#7dd3fc; font-size:12px; font-weight:900; letter-spacing:1.3px; text-transform:uppercase; }

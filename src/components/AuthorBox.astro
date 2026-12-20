@@ -1,0 +1,138 @@
+---
+// Who reviewed a guide and when it was last updated.
+//  byline: one line under the guide's heading area, plus Article structured data;
+//  card:   the author card at the end of the guide.
+import { author, authorSchema } from "../data/author";
+
+interface Props {
+  variant: "byline" | "card";
+  updated: string; // YYYY-MM-DD: change it whenever the guide's content changes
+  headline?: string; // byline only: the guide's title, for structured data
+}
+const { variant, updated, headline } = Astro.props;
+const date = new Date(updated + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+const schema = headline && {
+  "@context": "https://schema.org",
+  "@type": "Article",
+  headline,
+  dateModified: updated,
+  author: authorSchema,
+  publisher: { "@type": "Organization", name: "Gokuruvi Tools", url: "https://www.gokuruvi.com/" },
+  mainEntityOfPage: new URL(Astro.url.pathname, "https://www.gokuruvi.com").href,
+};
+---
+
+{variant === "byline" ? (
+  <div class="ab-byline">
+    <span class="ab-avatar small" aria-hidden="true">{author.initials}</span>
+    <span>
+      Reviewed by <a href={author.about}>{author.name}</a>, {author.experience} in RHEL &amp; VMware
+      <span class="ab-sep" aria-hidden="true">·</span>
+      Last updated <time datetime={updated}>{date}</time>
+    </span>
+  </div>
+) : (
+  <aside class="ab-card" aria-label="About the author">
+    <span class="ab-avatar" aria-hidden="true">{author.initials}</span>
+    <div>
+      <span class="ab-label">About the reviewer</span>
+      <h2>{author.name}</h2>
+      <p class="ab-role">{author.role} · {author.experience} experience</p>
+      <p>{author.bio}</p>
+      <p class="ab-links">
+        <a href={author.linkedin} target="_blank" rel="noopener me">LinkedIn ↗</a>
+        <a href={author.about}>About Gokuruvi Tools</a>
+      </p>
+    </div>
+  </aside>
+)}
+{schema && <script type="application/ld+json" set:html={JSON.stringify(schema)} />}
+
+<style>
+  .ab-byline {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 24px;
+    padding: 12px 14px;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    background: #f8fafc;
+    color: #475569;
+    font-size: 14.5px;
+    line-height: 1.5;
+  }
+  .ab-byline a {
+    color: #1d4ed8;
+    font-weight: 700;
+  }
+  .ab-sep {
+    margin: 0 6px;
+  }
+  .ab-avatar {
+    display: grid;
+    flex-shrink: 0;
+    width: 64px;
+    height: 64px;
+    place-items: center;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #1d4ed8, #0ea5e9);
+    color: #fff;
+    font-size: 22px;
+    font-weight: 800;
+  }
+  .ab-avatar.small {
+    width: 34px;
+    height: 34px;
+    font-size: 13px;
+  }
+  .ab-card {
+    display: flex;
+    gap: 18px;
+    margin: 40px 0 8px;
+    padding: 24px;
+    border: 1px solid #dbeafe;
+    border-radius: 16px;
+    background: #f8fbff;
+  }
+  .ab-card > div {
+    min-width: 0;
+  }
+  .ab-label {
+    color: #2563eb;
+    font-size: 12px;
+    font-weight: 850;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .ab-card h2 {
+    margin: 4px 0 2px;
+    color: #0f172a;
+    font-size: 22px;
+  }
+  .ab-role {
+    margin: 0 0 10px;
+    color: #64748b;
+    font-weight: 700;
+  }
+  .ab-card p {
+    margin: 0 0 10px;
+    color: #334155;
+    line-height: 1.65;
+  }
+  .ab-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 0 !important;
+  }
+  .ab-links a {
+    color: #1d4ed8;
+    font-weight: 800;
+  }
+  @media (max-width: 560px) {
+    .ab-card {
+      flex-direction: column;
+    }
+  }
+</style>

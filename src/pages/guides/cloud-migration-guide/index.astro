@@ -1,5 +1,6 @@
 ---
 import Layout from "../../../layouts/Layout.astro";
+import AuthorBox from "../../../components/AuthorBox.astro";
 ---
 
 <Layout
@@ -21,6 +22,7 @@ import Layout from "../../../layouts/Layout.astro";
   </section>
 
   <article class="article-wrap">
+    <AuthorBox variant="byline" updated="2026-11-11" headline="Cloud Migration & Landing Zone Guide" />
     <nav class="toc" aria-label="Table of contents">
       <h2>On this page</h2>
       <ol>
@@ -158,6 +160,7 @@ import Layout from "../../../layouts/Layout.astro";
         <li><a href="/interview-qa/#questions">Cloud Scenario Interview Q&amp;A</a></li>
       </ul>
     </div>
+    <AuthorBox variant="card" updated="2026-11-11" />
   </article>
 </Layout>
 
