@@ -1,0 +1,186 @@
+---
+import Layout from "../../../layouts/Layout.astro";
+import AuthorBox from "../../../components/AuthorBox.astro";
+import CodeCopy from "../../../components/CodeCopy.astro";
+import "../../../styles/guide.css";
+
+const title = "Extend a Full Root Filesystem on a RHEL VM in VMware";
+const updated = "2026-12-20";
+---
+
+<Layout
+  title={title}
+  description="Step-by-step: grow a RHEL virtual disk in vSphere, rescan it, grow the partition, LVM and XFS filesystem online without a reboot, or add a new disk instead. With the errors you will meet and their fixes."
+>
+  <section class="hero">
+    <div class="container hero-content">
+      <a class="back" href="/guides/">← Back to Guides</a>
+      <span class="eyebrow">Linux · VMware · Guide</span>
+      <h1>{title}</h1>
+      <p>The root filesystem is at 98% and an application is about to stop. On a RHEL virtual machine in vSphere you can usually add space without a reboot: grow the virtual disk, let Linux see the new size, then grow the partition, the LVM volume and the XFS filesystem in place.</p>
+      <div class="meta"><span>12 min read</span><span>·</span><span>RHEL 8 and 9 (also Rocky, AlmaLinux, CentOS Stream) on vSphere 7 and 8</span></div>
+    </div>
+  </section>
+
+  <article class="article-wrap">
+    <AuthorBox variant="byline" updated={updated} headline={title} />
+    <nav class="toc" aria-label="Table of contents">
+      <h2>On this page</h2>
+      <ol>
+        <li><a href="#before">Before you start</a></li>
+        <li><a href="#layout">Check the current disk layout</a></li>
+        <li><a href="#vsphere">Grow the virtual disk in vSphere</a></li>
+        <li><a href="#rescan">Make Linux see the new disk size</a></li>
+        <li><a href="#partition">Grow the partition</a></li>
+        <li><a href="#lvm">Grow the LVM volume and the filesystem</a></li>
+        <li><a href="#newdisk">Alternative: add a new disk to the volume group</a></li>
+        <li><a href="#errors">Errors you may see, and what they mean</a></li>
+        <li><a href="#checklist">The short checklist</a></li>
+      </ol>
+    </nav>
+
+    <h2 id="before">Before you start</h2>
+    <p>First make sure the full filesystem really needs more space, rather than a clean-up. A runaway log file, an old core dump or a deleted file still held open by a process can fill a disk in minutes, and adding space only hides the problem until it fills again. The <a href="/guides/linux-server-troubleshooting/#disk">"filesystem is full" section of the Linux troubleshooting guide</a> covers how to find what is using the space.</p>
+    <p>If you do need more space, check these before touching the VM:</p>
+    <ul>
+      <li><strong>Snapshots:</strong> vSphere will not let you increase a virtual disk while the VM has snapshots. Delete or consolidate them first, and confirm with the application owner that nobody needs them.</li>
+      <li><strong>Datastore free space:</strong> growing a thin-provisioned disk is instant, but the datastore must be able to hold the extra data as it is written. The <a href="/vmware/datastore-capacity-calculator/">datastore capacity calculator</a> shows how much overcommit you already have.</li>
+      <li><strong>A backup:</strong> the steps below are routine and online, but they change the partition table. Make sure the VM has a recent backup.</li>
+      <li><strong>Console access:</strong> keep the VM console open in the vSphere Client in case an SSH session drops.</li>
+    </ul>
+
+    <h2 id="layout">Check the current disk layout</h2>
+    <p>A default RHEL installation puts the root filesystem in an LVM logical volume on the last partition of the first disk. Confirm that before changing anything, because the exact device and partition numbers matter in every later command.</p>
+    <pre><code>df -hT /
+lsblk
+sudo pvs
+sudo vgs
+sudo lvs</code></pre>
+    <p>A typical result on a RHEL 9 VM with a 40 GB disk:</p>
+    <div class="mockup">
+      <div class="mockup-bar">lsblk</div>
+      <pre class="mockup-body">NAME          MAJ:MIN RM  SIZE RO TYPE MOUNTPOINTS
+sda             8:0    0   40G  0 disk
+├─sda1          8:1    0  600M  0 part /boot/efi
+├─sda2          8:2    0    1G  0 part /boot
+└─<mark>sda3</mark>          8:3    0 38.4G  0 part
+  ├─<mark>rhel-root</mark>   253:0    0 34.4G  0 lvm  /
+  └─rhel-swap   253:1    0    4G  0 lvm  [SWAP]</pre>
+    </div>
+    <p>Here the root filesystem is the logical volume <code>root</code> in the volume group <code>rhel</code>, which lives on the physical volume <code>/dev/sda3</code>. The rest of this guide uses those names: replace them with yours. Also note the filesystem type from <code>df -hT</code>. RHEL uses XFS by default, which can grow online but can never be shrunk.</p>
+
+    <h2 id="vsphere">Grow the virtual disk in vSphere</h2>
+    <p>In the vSphere Client, right-click the VM and choose <strong>Edit Settings</strong>. Find <strong>Hard disk 1</strong> (the disk that holds <code>sda</code>), type the new size and click <strong>OK</strong>. The change applies straight away while the VM is running. If the size field is greyed out, the VM almost certainly still has a snapshot.</p>
+    <p>The same change in PowerCLI, which is easier to repeat across several VMs:</p>
+    <pre><code>Connect-VIServer vcenter.example.com
+Get-VM rhel01 | Get-Snapshot
+Get-VM rhel01 | Get-HardDisk -Name "Hard disk 1" | Set-HardDisk -CapacityGB 60 -Confirm:$false</code></pre>
+    <p>The first <code>Get-Snapshot</code> should return nothing. If you are not sure which virtual disk maps to which Linux device, compare sizes: <code>lsblk</code> on the guest and <code>Get-HardDisk</code> in PowerCLI list the same capacities.</p>
+
+    <h2 id="rescan">Make Linux see the new disk size</h2>
+    <p>The guest does not notice the larger disk on its own. Ask the kernel to re-read the size of that one SCSI device, then check that <code>lsblk</code> shows the new size:</p>
+    <pre><code>echo 1 | sudo tee /sys/class/block/sda/device/rescan
+sudo dmesg | tail -n 5
+lsblk /dev/sda</code></pre>
+    <p><code>dmesg</code> should show a line such as <code>sd 0:0:0:0: [sda] 125829120 512-byte logical blocks</code> followed by <code>sda: detected capacity change</code>. The disk is now 60 GB, but the partition, the physical volume and the filesystem are all still their old size, so <code>df</code> has not changed yet.</p>
+
+    <h2 id="partition">Grow the partition</h2>
+    <p>The <code>growpart</code> tool extends a partition into the free space after it, on both GPT and MBR disks, while the filesystem is mounted. It is in the <code>cloud-utils-growpart</code> package:</p>
+    <pre><code>sudo dnf install -y cloud-utils-growpart
+sudo growpart /dev/sda 3
+lsblk /dev/sda</code></pre>
+    <p>Note the space between the disk and the partition number: it is <code>/dev/sda 3</code>, not <code>/dev/sda3</code>. Success looks like <code>CHANGED: partition=3 start=... old: size=... new: size=...</code>. Only the last partition on the disk can grow this way, which is why the default RHEL layout puts LVM last.</p>
+    <div class="callout">
+      <strong>No growpart package?</strong> <code>parted</code> does the same job:
+      <pre><code>sudo parted /dev/sda resizepart 3 100%</code></pre>
+      On a GPT disk parted may first offer to fix the backup partition table at the old end of the
+      disk; answer <kbd>Fix</kbd>.
+    </div>
+
+    <h2 id="lvm">Grow the LVM volume and the filesystem</h2>
+    <p>Tell LVM that its physical volume is now bigger, check that the volume group has free space, then extend the logical volume. The <code>-r</code> option grows the filesystem in the same step, using <code>xfs_growfs</code> for XFS or <code>resize2fs</code> for ext4:</p>
+    <pre><code>sudo pvresize /dev/sda3
+sudo vgs rhel
+sudo lvextend -r -l +100%FREE /dev/rhel/root
+df -hT /</code></pre>
+    <p><code>vgs</code> should show the extra space in the <code>VFree</code> column before you run <code>lvextend</code>. Using <code>-l +100%FREE</code> gives all of it to root. If you want to keep some free space in the volume group for later, or for an LVM snapshot, give a fixed amount instead, for example <code>-L +15G</code>.</p>
+    <p>Nothing needs to be restarted: the application can keep writing while the filesystem grows. <code>df -hT /</code> now shows the new size.</p>
+
+    <h2 id="newdisk">Alternative: add a new disk to the volume group</h2>
+    <p>Sometimes growing the existing disk is not possible or not wise: the disk uses an MBR partition table that is already at its 2 TB limit, the last partition is not the LVM one, or you want the new space on a different datastore. In that case add a second virtual disk and give it to the same volume group.</p>
+    <p>Add the disk in vSphere (Edit Settings, Add New Device, Hard Disk), then scan the SCSI buses so the guest finds it, and confirm it appears as a new device such as <code>sdb</code>:</p>
+    <pre><code>for host in /sys/class/scsi_host/host*; do echo "- - -" | sudo tee $host/scan; done
+lsblk</code></pre>
+    <p>Make the whole disk a physical volume, add it to the volume group, and extend root as before. A partition table is not needed on a disk that LVM uses completely:</p>
+    <pre><code>sudo pvcreate /dev/sdb
+sudo vgextend rhel /dev/sdb
+sudo lvextend -r -l +100%FREE /dev/rhel/root
+df -hT /</code></pre>
+    <p>Keep a note that the root filesystem now spans two virtual disks: both must be included in backups, and removing either one later breaks the volume group.</p>
+
+    <h2 id="errors">Errors you may see, and what they mean</h2>
+    <div class="qa-accordion">
+      <details class="qa-item">
+        <summary>growpart: "NOCHANGE: partition 3 is size ... it cannot be grown"</summary>
+        <div class="qa-answer">
+          <p>The kernel still sees the old disk size, so there is no free space after the partition. Run the rescan step again and check that <code>lsblk /dev/sda</code> shows the new size. Also make sure the vSphere change was saved on the right hard disk.</p>
+        </div>
+      </details>
+      <details class="qa-item">
+        <summary>lvextend: "Insufficient free space: ... extents needed, but only 0 available"</summary>
+        <div class="qa-answer">
+          <p>The volume group has no free space yet. Either the partition was not grown, or <code>pvresize</code> was not run after growing it. Check with <code>pvs</code> and <code>vgs</code>: the PSize of <code>/dev/sda3</code> should match the new partition size.</p>
+        </div>
+      </details>
+      <details class="qa-item">
+        <summary>fdisk or parted warns "GPT PMBR size mismatch"</summary>
+        <div class="qa-answer">
+          <p>This is expected after a GPT disk grows: the protective MBR and the backup GPT header still describe the old size. <code>growpart</code> and <code>parted resizepart</code> correct it when they write the new partition table, so the warning disappears after the partition step.</p>
+        </div>
+      </details>
+      <details class="qa-item">
+        <summary>The disk size field is greyed out in vSphere</summary>
+        <div class="qa-answer">
+          <p>The VM has one or more snapshots, so the disk cannot be resized. Check the Snapshots tab, delete the snapshots you no longer need, and run <strong>Consolidate</strong> if vSphere says the disks need consolidation.</p>
+        </div>
+      </details>
+      <details class="qa-item">
+        <summary>Can I shrink the filesystem back later?</summary>
+        <div class="qa-answer">
+          <p>Not on XFS, the RHEL default: an XFS filesystem can only grow. To reclaim space you would have to create a smaller filesystem and copy the data across. Shrinking a virtual disk in vSphere is not supported either, so add space in sensible steps rather than all at once.</p>
+        </div>
+      </details>
+      <details class="qa-item">
+        <summary>The root filesystem is not on LVM</summary>
+        <div class="qa-answer">
+          <p>Some cloud images put root directly on a partition. Grow the disk and the partition the same way, then grow the filesystem directly: <code>sudo xfs_growfs /</code> for XFS or <code>sudo resize2fs /dev/sda3</code> for ext4.</p>
+        </div>
+      </details>
+    </div>
+
+    <h2 id="checklist">The short checklist</h2>
+    <ol>
+      <li>Confirm the space is really needed, not filled by logs or deleted-but-open files.</li>
+      <li>Check for snapshots, datastore free space and a recent backup.</li>
+      <li>Note the layout: <code>df -hT /</code>, <code>lsblk</code>, <code>pvs</code>, <code>vgs</code>, <code>lvs</code>.</li>
+      <li>Grow the virtual disk in vSphere or with <code>Set-HardDisk</code>.</li>
+      <li>Rescan: <code>echo 1 | sudo tee /sys/class/block/sda/device/rescan</code>.</li>
+      <li>Grow the partition: <code>sudo growpart /dev/sda 3</code>.</li>
+      <li>Grow LVM and the filesystem: <code>sudo pvresize /dev/sda3</code>, then <code>sudo lvextend -r -l +100%FREE /dev/rhel/root</code>.</li>
+      <li>Check <code>df -hT /</code> and record the change in your ticket.</li>
+    </ol>
+
+    <div class="related-tools">
+      <h2>Related tools and guides</h2>
+      <p>Plan the space and the VMware side of the change:</p>
+      <ul>
+        <li><a href="/vmware/datastore-capacity-calculator/">Datastore Capacity Calculator</a></li>
+        <li><a href="/vmware/snapshot-command-generator/">Snapshot Command Generator</a></li>
+        <li><a href="/vmware/powercli-command-generator/">PowerCLI Command Generator</a></li>
+        <li><a href="/guides/linux-server-troubleshooting/#disk">Linux troubleshooting: a filesystem is full</a></li>
+      </ul>
+    </div>
+    <AuthorBox variant="card" updated={updated} />
+  </article>
+  <CodeCopy />
+</Layout>

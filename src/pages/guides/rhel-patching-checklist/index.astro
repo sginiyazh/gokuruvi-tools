@@ -1,0 +1,141 @@
+---
+import Layout from "../../../layouts/Layout.astro";
+import AuthorBox from "../../../components/AuthorBox.astro";
+import CodeCopy from "../../../components/CodeCopy.astro";
+import "../../../styles/guide.css";
+
+const title = "RHEL Patching Checklist: Update Safely and Roll Back";
+const updated = "2026-12-20";
+---
+
+<Layout
+  title={title}
+  description="A practical RHEL 8 and 9 patching routine: pre-checks, a VMware snapshot, security-only or full updates with dnf, deciding whether to reboot, verifying the server and rolling back with dnf history or the previous kernel."
+>
+  <section class="hero">
+    <div class="container hero-content">
+      <a class="back" href="/guides/">← Back to Guides</a>
+      <span class="eyebrow">Linux · Guide</span>
+      <h1>{title}</h1>
+      <p>Patching is the most routine change on a Linux server and one of the most common causes of an unplanned outage. A repeatable routine, with a way back for every step, turns it into a non-event. This is that routine for RHEL 8 and 9, including the VMware snapshot that makes the worst case recoverable.</p>
+      <div class="meta"><span>11 min read</span><span>·</span><span>RHEL 8 and 9 (also Rocky Linux and AlmaLinux)</span></div>
+    </div>
+  </section>
+
+  <article class="article-wrap">
+    <AuthorBox variant="byline" updated={updated} headline={title} />
+    <nav class="toc" aria-label="Table of contents">
+      <h2>On this page</h2>
+      <ol>
+        <li><a href="#prechecks">Pre-checks: repositories, space and a baseline</a></li>
+        <li><a href="#snapshot">Take a VMware snapshot (and know its limits)</a></li>
+        <li><a href="#review">See what will change before you change it</a></li>
+        <li><a href="#apply">Apply the updates</a></li>
+        <li><a href="#reboot">Decide whether to reboot</a></li>
+        <li><a href="#verify">Verify the server after patching</a></li>
+        <li><a href="#rollback">Roll back when something breaks</a></li>
+        <li><a href="#cleanup">Clean up and record the change</a></li>
+      </ol>
+    </nav>
+
+    <h2 id="prechecks">Pre-checks: repositories, space and a baseline</h2>
+    <p>Most failed patch runs fail before a single package is installed: the server cannot reach its repositories, or <code>/boot</code> has no room for another kernel. Check both first.</p>
+    <pre><code>sudo subscription-manager status
+sudo dnf repolist
+df -h /boot /var /</code></pre>
+    <p><code>subscription-manager status</code> should report the system as registered (with Simple Content Access it says content access is enabled rather than listing subscriptions), and <code>dnf repolist</code> should list the BaseOS and AppStream repositories. A new kernel needs roughly 60 to 100 MB in <code>/boot</code>; if it is nearly full, see the kernel limit in the clean-up section.</p>
+    <p>Then record how the server looks while it is healthy, so that after patching you can tell a new problem from an old one:</p>
+    <pre><code>systemctl --failed
+uname -r
+rpm -qa | sort | sudo tee /root/packages-before-$(date +%F).txt &gt; /dev/null
+sudo ss -tlnp | sudo tee /root/listening-before-$(date +%F).txt</code></pre>
+    <p>If a service is already failed before you start, note it in the change ticket. It is far easier to explain "this was broken before patching" with evidence than from memory.</p>
+
+    <h2 id="snapshot">Take a VMware snapshot (and know its limits)</h2>
+    <p>On a VM, a snapshot taken just before patching is the fastest complete rollback: reverting it puts the whole disk back as it was. Take it without memory, so it is quick and small:</p>
+    <pre><code>New-Snapshot -VM rhel01 -Name "pre-patch" -Description "Before monthly patching, change CHG0012345" -Memory:$false</code></pre>
+    <p>Three limits to keep in mind:</p>
+    <ul>
+      <li><strong>A snapshot is not a backup.</strong> It depends on the original disk and lives on the same datastore. Keep your normal backups.</li>
+      <li><strong>Reverting loses everything written since.</strong> On a database or file server, reverting a day later throws away a day of data. For those, prefer the package-level rollback described below, or stop the application during the change window.</li>
+      <li><strong>Delete it soon.</strong> Snapshots grow with every write and slow the VM down. Remove it once the server is verified, ideally within 24 to 72 hours.</li>
+    </ul>
+
+    <h2 id="review">See what will change before you change it</h2>
+    <p>Look at the list before installing it. Red Hat attaches advisories to updates, so you can see which ones fix security issues and how severe they are:</p>
+    <pre><code>sudo dnf check-update
+sudo dnf updateinfo summary
+sudo dnf updateinfo list --security
+sudo dnf updateinfo info RHSA-2026:1234</code></pre>
+    <p><code>updateinfo summary</code> counts the pending security, bug-fix and enhancement advisories, and <code>info</code> shows the CVEs and description for one advisory (replace the example ID with one from your list). Pay special attention to updates for the kernel, glibc, systemd, OpenSSL and anything your application links against: those are the updates that need a restart to take effect.</p>
+
+    <h2 id="apply">Apply the updates</h2>
+    <p>Run the update inside <code>tmux</code> or <code>screen</code>, so a dropped SSH connection does not interrupt a transaction halfway through. Then choose between all updates and security updates only:</p>
+    <pre><code>sudo dnf install -y tmux
+tmux new -s patching
+
+# everything available
+sudo dnf upgrade -y
+
+# or: only updates that fix security issues
+sudo dnf upgrade --security -y</code></pre>
+    <p>A full update keeps the server current and is what Red Hat tests together. Security-only updates change less, which some teams prefer for sensitive production systems between full patch cycles. Whichever you choose, use the same approach across a group of servers so they stay consistent.</p>
+    <p>To keep one package at its current version (for example a database server whose upgrade is planned separately), lock it instead of excluding it by hand every time:</p>
+    <pre><code>sudo dnf install -y python3-dnf-plugin-versionlock
+sudo dnf versionlock add postgresql-server
+sudo dnf versionlock list</code></pre>
+
+    <h2 id="reboot">Decide whether to reboot</h2>
+    <p>Updated libraries and kernels only take effect when the processes using them restart. Ask dnf instead of guessing:</p>
+    <pre><code>sudo dnf needs-restarting -r
+sudo dnf needs-restarting -s</code></pre>
+    <p><code>-r</code> says whether a full reboot is required (it reports which core packages, such as the kernel or glibc, were updated), and <code>-s</code> lists the services that are still running old code and only need a restart. If a reboot is needed, check which kernel will boot, reboot from the VM console, and confirm afterwards:</p>
+    <pre><code>sudo grubby --default-kernel
+sudo systemctl reboot
+# after the reboot:
+uname -r</code></pre>
+
+    <h2 id="verify">Verify the server after patching</h2>
+    <p>Compare against the baseline you took at the start:</p>
+    <pre><code>systemctl --failed
+sudo journalctl -p err -b
+sudo ss -tlnp | diff /root/listening-before-$(date +%F).txt -
+rpm -qa --last | head -n 20</code></pre>
+    <p>The <code>diff</code> should show no missing listening ports (process IDs will differ, which is normal). Then test the application itself the way a user would: log in, open the main page, run a test transaction. A service that is "active (running)" but returning errors is still an outage.</p>
+
+    <h2 id="rollback">Roll back when something breaks</h2>
+    <p>Use the smallest rollback that fixes the problem.</p>
+    <h3>One package or one transaction: dnf history</h3>
+    <p>dnf records every transaction. Find the patch run and undo it, or downgrade a single package:</p>
+    <pre><code>sudo dnf history
+sudo dnf history info 42
+sudo dnf history undo 42
+sudo dnf downgrade openssl</code></pre>
+    <p>Undo installs the previous versions again, so they must still be available in your repositories (they normally are for Red Hat content). Restart the affected service afterwards.</p>
+    <h3>A bad kernel: boot the previous one</h3>
+    <p>RHEL keeps several kernels installed, three by default. If the server does not boot or a driver misbehaves on the new kernel, choose the previous entry in the GRUB menu from the VM console. Once the server is up, make that kernel the default until the issue is solved:</p>
+    <pre><code>sudo grubby --info=ALL | grep -E '^(index|kernel)'
+sudo grubby --set-default /boot/vmlinuz-5.14.0-427.13.1.el9_4.x86_64</code></pre>
+    <h3>Everything else: revert the snapshot</h3>
+    <p>If the server is badly broken and the package rollback does not help, revert the pre-patch snapshot. Remember that this also discards any data written since it was taken.</p>
+
+    <h2 id="cleanup">Clean up and record the change</h2>
+    <p>Once the server and application are verified, remove the snapshot:</p>
+    <pre><code>Get-Snapshot -VM rhel01 -Name "pre-patch" | Remove-Snapshot -Confirm:$false</code></pre>
+    <p>If <code>/boot</code> keeps filling up, check how many kernels dnf keeps. The <code>installonly_limit</code> setting in <code>/etc/dnf/dnf.conf</code> controls it (default 3), and old kernels beyond the limit are removed automatically on the next kernel update.</p>
+    <p>Finally, record what changed: the advisories applied, whether the server was rebooted, the kernel before and after, and anything you had to fix. That record is what makes the next patch run faster, and it is the first thing anyone will ask for if a problem appears a week later.</p>
+
+    <div class="related-tools">
+      <h2>Related tools and guides</h2>
+      <p>Tools that help on patch day:</p>
+      <ul>
+        <li><a href="/vmware/snapshot-command-generator/">Snapshot Command Generator</a></li>
+        <li><a href="/vmware/powercli-command-generator/">PowerCLI Command Generator</a></li>
+        <li><a href="/linux/systemd-service-generator/">systemd Service Generator</a></li>
+        <li><a href="/guides/linux-server-troubleshooting/#service">Linux troubleshooting: a service won't start</a></li>
+      </ul>
+    </div>
+    <AuthorBox variant="card" updated={updated} />
+  </article>
+  <CodeCopy />
+</Layout>

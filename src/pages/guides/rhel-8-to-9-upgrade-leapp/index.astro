@@ -1,0 +1,160 @@
+---
+import Layout from "../../../layouts/Layout.astro";
+import AuthorBox from "../../../components/AuthorBox.astro";
+import CodeCopy from "../../../components/CodeCopy.astro";
+import "../../../styles/guide.css";
+
+const title = "Upgrade RHEL 8 to RHEL 9 In Place with Leapp";
+const updated = "2026-12-20";
+---
+
+<Layout
+  title={title}
+  description="How to run a RHEL 8 to 9 in-place upgrade with Leapp: preparation, the pre-upgrade report, fixing common inhibitors, running the upgrade, post-upgrade checks and rolling back with a VMware snapshot."
+>
+  <section class="hero">
+    <div class="container hero-content">
+      <a class="back" href="/guides/">← Back to Guides</a>
+      <span class="eyebrow">Linux · Guide</span>
+      <h1>{title}</h1>
+      <p>Leapp upgrades a RHEL 8 server to RHEL 9 without reinstalling it: the same disks, configuration and data, on the new major release. It works well when you prepare properly, read the pre-upgrade report and fix every inhibitor before the real run. This guide walks through that process, with the inhibitors administrators meet most often.</p>
+      <div class="meta"><span>14 min read</span><span>·</span><span>RHEL 8 to RHEL 9 on physical servers and VMware VMs</span></div>
+    </div>
+  </section>
+
+  <article class="article-wrap">
+    <AuthorBox variant="byline" updated={updated} headline={title} />
+    <nav class="toc" aria-label="Table of contents">
+      <h2>On this page</h2>
+      <ol>
+        <li><a href="#decide">In-place upgrade or fresh install?</a></li>
+        <li><a href="#prepare">Prepare the RHEL 8 server</a></li>
+        <li><a href="#preupgrade">Run the pre-upgrade report</a></li>
+        <li><a href="#inhibitors">Fix the common inhibitors</a></li>
+        <li><a href="#upgrade">Run the upgrade</a></li>
+        <li><a href="#after">After the upgrade</a></li>
+        <li><a href="#rollback">If it goes wrong: rolling back</a></li>
+      </ol>
+    </nav>
+
+    <h2 id="decide">In-place upgrade or fresh install?</h2>
+    <p>An in-place upgrade keeps the hostname, IP addresses, users, configuration and application data, which saves a lot of work on servers that were built by hand. A fresh RHEL 9 install with the application redeployed is cleaner, and is usually the better choice if the server is already built by automation such as Ansible or a VM template.</p>
+    <p>Leapp only supports specific paths: from the latest RHEL 8 minor release to particular RHEL 9 minor releases, and only for supported configurations. Red Hat lists them in its knowledge base article <em>Supported in-place upgrade paths for Red Hat Enterprise Linux</em>. Check it before you plan the change, along with your application vendor's support for RHEL 9.</p>
+
+    <h2 id="prepare">Prepare the RHEL 8 server</h2>
+    <p>Start from a fully updated, healthy RHEL 8 system. Leapp checks for this and refuses to continue if the newest installed kernel is not the one running.</p>
+    <pre><code>cat /etc/redhat-release
+sudo subscription-manager status
+sudo subscription-manager release --unset
+sudo dnf versionlock clear
+sudo dnf upgrade -y
+sudo systemctl reboot</code></pre>
+    <p><code>release --unset</code> removes any pin to an older minor release, and <code>versionlock clear</code> removes package locks, both of which block the upgrade. After the reboot, check that <code>/etc/redhat-release</code> shows the latest RHEL 8 minor release, then install Leapp:</p>
+    <pre><code>sudo dnf install -y leapp-upgrade
+df -h / /var /boot</code></pre>
+    <p>Before going further, protect yourself:</p>
+    <ul>
+      <li><strong>Backup and snapshot:</strong> take a full backup, and on a VM a snapshot just before the upgrade. Leapp has no undo of its own.</li>
+      <li><strong>Console access:</strong> the upgrade runs during a reboot, without network access. Open the VM console in the vSphere Client, or the server's remote management console, and keep it open.</li>
+      <li><strong>Free space:</strong> Leapp downloads the RHEL 9 packages first and needs several GB free under <code>/var</code>. The pre-upgrade report tells you if there is not enough.</li>
+    </ul>
+
+    <h2 id="preupgrade">Run the pre-upgrade report</h2>
+    <p><code>leapp preupgrade</code> analyses the system without changing it, and can be run as many times as you like. Add <code>--target</code> with the RHEL 9 minor release you plan to use, if it is not the default:</p>
+    <pre><code>sudo leapp preupgrade
+sudo less /var/log/leapp/leapp-report.txt</code></pre>
+    <p>Each finding has a risk factor. The ones marked as inhibitors stop the upgrade until you fix them:</p>
+    <div class="mockup">
+      <div class="mockup-bar">/var/log/leapp/leapp-report.txt (excerpt)</div>
+      <pre class="mockup-body">Risk Factor: <mark>high (inhibitor)</mark>
+Title: Missing required answers in the answer file
+Summary: One or more sections in answerfile are missing user choices: remove_pam_pkcs11_module_check.confirm
+...
+Risk Factor: high
+Title: Packages not signed by Red Hat found on the system
+Summary: The following packages have not been signed by Red Hat and may be removed during the upgrade process ...</pre>
+    </div>
+    <p>Read the high-risk items too, even if they are not inhibitors. "Packages not signed by Red Hat", for example, lists third-party software (monitoring agents, backup clients, EPEL packages) that Leapp will not upgrade. Plan how you will reinstall the RHEL 9 versions of those afterwards.</p>
+
+    <h2 id="inhibitors">Fix the common inhibitors</h2>
+    <p>Fix each inhibitor, then run <code>leapp preupgrade</code> again until the report shows none. These are the ones administrators meet most often:</p>
+    <div class="qa-accordion">
+      <details class="qa-item" open>
+        <summary>Missing required answers in the answer file</summary>
+        <div class="qa-answer">
+          <p>Leapp needs you to confirm a decision, here that the <code>pam_pkcs11</code> module (removed in RHEL 9) may be dropped. Record the answer with <code>leapp answer</code>; the report names the exact section:</p>
+          <pre><code>sudo leapp answer --section remove_pam_pkcs11_module_check.confirm=True</code></pre>
+        </div>
+      </details>
+      <details class="qa-item">
+        <summary>Firewalld Configuration AllowZoneDrifting Is Unsupported</summary>
+        <div class="qa-answer">
+          <p>The AllowZoneDrifting option no longer exists in RHEL 9. Turn it off, reload firewalld, and confirm your rules still behave as expected:</p>
+          <pre><code>sudo sed -i 's/^AllowZoneDrifting=.*/AllowZoneDrifting=no/' /etc/firewalld/firewalld.conf
+sudo firewall-cmd --reload</code></pre>
+        </div>
+      </details>
+      <details class="qa-item">
+        <summary>Possible problems with remote login using root account</summary>
+        <div class="qa-answer">
+          <p>RHEL 9 changes the default <code>PermitRootLogin</code> setting so that root can no longer log in over SSH with a password. Leapp stops you if your configuration relies on the old default. Set the option explicitly in <code>/etc/ssh/sshd_config</code>; the safest choice is to use a normal account with sudo and set <code>PermitRootLogin no</code>. Validate before restarting:</p>
+          <pre><code>sudo sshd -t
+sudo systemctl restart sshd</code></pre>
+        </div>
+      </details>
+      <details class="qa-item">
+        <summary>Leapp detected loaded kernel drivers which have been removed in RHEL 9</summary>
+        <div class="qa-answer">
+          <p>A loaded kernel module has no RHEL 9 equivalent. The report names it. Check whether anything uses it, unload it, and stop it loading at boot if it is configured in <code>/etc/modules-load.d/</code>:</p>
+          <pre><code>lsmod | grep -w module_name
+sudo modprobe -r module_name</code></pre>
+          <p>Replace <code>module_name</code> with the module from the report. If the hardware genuinely needs that driver, the server cannot be upgraded in place.</p>
+        </div>
+      </details>
+      <details class="qa-item">
+        <summary>Newest installed kernel not in use</summary>
+        <div class="qa-answer">
+          <p>A kernel update was installed but the server has not been rebooted since. Reboot, check <code>uname -r</code> shows the newest installed kernel, and run the pre-upgrade report again.</p>
+        </div>
+      </details>
+    </div>
+
+    <h2 id="upgrade">Run the upgrade</h2>
+    <p>When the report shows no inhibitors, take the snapshot (if you have not already), stop the applications, and start the upgrade. Leapp downloads the RHEL 9 packages and prepares the upgrade environment while the server is still running RHEL 8:</p>
+    <pre><code>sudo leapp upgrade
+sudo systemctl reboot</code></pre>
+    <p>The reboot starts a special boot entry, <code>RHEL-Upgrade-Initramfs</code>, where the actual package upgrade happens. Watch it on the console: it can take from 15 minutes to over an hour depending on the number of packages, and the server reboots again by itself when it finishes. Do not power it off while it is working. Progress and any errors are written to <code>/var/log/leapp/leapp-upgrade.log</code>.</p>
+
+    <h2 id="after">After the upgrade</h2>
+    <p>Confirm the new release and kernel, and look for anything that did not start:</p>
+    <pre><code>cat /etc/redhat-release
+uname -r
+systemctl --failed
+sudo journalctl -p err -b</code></pre>
+    <p>Then work through the clean-up:</p>
+    <ul>
+      <li><strong>Leftover RHEL 8 packages:</strong> <code>rpm -qa | grep -E '\.el8'</code> lists packages that were not upgraded. Remove those you no longer need, and replace third-party packages with their RHEL 9 builds.</li>
+      <li><strong>Old kernels:</strong> remove the RHEL 8 kernels once you are sure you will not need them, so they no longer appear in the boot menu.</li>
+      <li><strong>SELinux:</strong> check <code>getenforce</code>. If the server was enforcing before and now reports Permissive, look for denials with <code>sudo ausearch -m AVC -ts boot</code>, then set <code>SELINUX=enforcing</code> in <code>/etc/selinux/config</code> and reboot.</li>
+      <li><strong>Leapp itself:</strong> once the server is verified, remove the Leapp packages; keep <code>/var/log/leapp/</code> with your change records.</li>
+      <li><strong>Application tests:</strong> test the application end to end, then delete the VM snapshot.</li>
+    </ul>
+
+    <h2 id="rollback">If it goes wrong: rolling back</h2>
+    <p>Leapp does not have a supported rollback. If the upgrade fails part-way, or the application does not work on RHEL 9 and cannot be fixed within the change window, the way back is the snapshot or the backup you took before starting. On a VM, power it off, revert to the pre-upgrade snapshot, power it on, and confirm it is running RHEL 8 again.</p>
+    <p>Before reverting, copy <code>/var/log/leapp/</code> somewhere safe: it explains what failed, and you will need it to fix the cause before the next attempt or when you open a case with Red Hat.</p>
+
+    <div class="related-tools">
+      <h2>Related tools and guides</h2>
+      <p>Prepare the server and the VM before the upgrade:</p>
+      <ul>
+        <li><a href="/guides/rhel-patching-checklist/">RHEL Patching Checklist</a></li>
+        <li><a href="/guides/extend-rhel-root-filesystem-vmware/">Extend the Root Filesystem on a RHEL VM</a></li>
+        <li><a href="/vmware/snapshot-command-generator/">Snapshot Command Generator</a></li>
+        <li><a href="/linux/firewall-cmd-generator/">firewall-cmd Generator</a></li>
+      </ul>
+    </div>
+    <AuthorBox variant="card" updated={updated} />
+  </article>
+  <CodeCopy />
+</Layout>

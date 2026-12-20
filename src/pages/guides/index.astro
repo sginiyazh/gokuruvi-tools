@@ -6,6 +6,33 @@ import GuideBand from "../../components/GuideBand.astro";
 
 const guides = [
   {
+    title: "Extend a Full Root Filesystem on a RHEL VM in VMware",
+    description:
+      "Grow a RHEL virtual disk in vSphere, rescan it, then grow the partition, LVM volume and XFS filesystem online without a reboot, or add a new disk to the volume group instead.",
+    href: "/guides/extend-rhel-root-filesystem-vmware/",
+    category: "Linux",
+    readTime: "12 min read",
+    icon: "💽",
+  },
+  {
+    title: "RHEL Patching Checklist: Update Safely and Roll Back",
+    description:
+      "Pre-checks, a VMware snapshot, security-only or full updates with dnf, deciding whether to reboot, verifying the server and rolling back with dnf history or the previous kernel.",
+    href: "/guides/rhel-patching-checklist/",
+    category: "Linux",
+    readTime: "11 min read",
+    icon: "🩹",
+  },
+  {
+    title: "Upgrade RHEL 8 to RHEL 9 In Place with Leapp",
+    description:
+      "Prepare the server, read the pre-upgrade report, fix the common inhibitors, run the upgrade and check the result, with a snapshot to roll back to.",
+    href: "/guides/rhel-8-to-9-upgrade-leapp/",
+    category: "Linux",
+    readTime: "14 min read",
+    icon: "⬆️",
+  },
+  {
     title: "The Linux Server Troubleshooting Guide",
     description:
       "A step-by-step method for diagnosing boot failures, high load with an idle CPU, full disks, hard/soft link errors, a hung df -h, listening ports, a broken PATH, risky service accounts, SELinux, SSH login failures, 'too many open files' errors, read-only filesystems, and a lost root password.",
